@@ -1,0 +1,23 @@
+# Next.js / Node
+node_modules/
+.next/
+.next.backup-*/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+package-lock.json.backup
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Go build and test output
+/bin/
+*.test
+coverage.out
+
+# macOS
+.DS_Store

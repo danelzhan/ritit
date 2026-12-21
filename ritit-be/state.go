@@ -11,7 +11,9 @@ import (
 
 func handleWS (c *gin.Context) {
 
-	conn, err := websocket.Accept(c.Writer, c.Request, nil)
+	conn, err := websocket.Accept(c.Writer, c.Request, &websocket.AcceptOptions {
+		OriginPatterns: []string{"localhost:3000"},
+	})
 
 	if err != nil {
 		log.Printf("accept failed: %v", err)

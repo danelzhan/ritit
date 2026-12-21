@@ -2,6 +2,8 @@ package main
 
 import (
   "log"
+  "encoding/json"
+  "context"
 
   "github.com/gin-gonic/gin"
   "github.com/coder/websocket"
@@ -19,15 +21,31 @@ func handleWS (c *gin.Context) {
 	// scheudles for when the function returns
 	defer conn.CloseNow()
 
-	ctx := conn.CloseRead(c.Request.Context())
+	ctx := context.Background()
 
 	for {
-		kind, msg, err := conn.Read(ctx)
+		kind, data, err := conn.Read(ctx)
 		if err != nil {
+			log.Printf("read failed: %v", err)
 			return
 		}
-		err = conn.Write(ctx, kind, msg)
+
+		log.Printf("received: %s", data)
+
+		var state State
+    	if err := json.Unmarshal(data, &state); err != nil {
+			log.Printf("json parse failed")
+			return
+		}
+		
+		data, err = json.Marshal(state)
 		if err != nil {
+			log.Printf("json write failed")
+			return
+		}
+		err = conn.Write(ctx, kind, data)
+		if err != nil {
+			log.Printf("write failed")
 			return
 		}
 	}

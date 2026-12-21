@@ -12,3 +12,9 @@ type User struct {
 	Name string `json:"name"`
 	Files []string `json:"files"`
 }
+
+type State struct {
+	Document string `json:"documentId"`
+	Content string `json:"content"`
+	CursorIndex int `json:"cursorIndex"`
+}

@@ -38,10 +38,14 @@ func handleWS (c *gin.Context) {
 	clients[out] = struct{}{}
 	out <- documents[0].Content
 	savedMu.Unlock()
-
+	
+	log.Printf("before")
 	go clearChannelQueue(ctx, conn, out)
+	log.Printf("after")
 
 	for {
+
+		log.Printf("loop")
 		kind, data, err := conn.Read(ctx)
 		if err != nil {
 			log.Printf("read failed: %v", err)
@@ -50,13 +54,15 @@ func handleWS (c *gin.Context) {
 
 		log.Printf("received: %s", data)
 		outputContent, outputData := resolutionStub(data)
+		
 
 		err = conn.Write(ctx, kind, outputData)
 		if err != nil {
 			log.Printf("write error")
 		}
-
+		log.Printf("outputContent")
 		updateContent(outputContent)
+		log.Printf("backToLoop")
 
 	}
 
@@ -121,29 +127,40 @@ func resolutionStub (data []byte) (string, []byte) {
 
 // TODO
 func updateContent(content string) {
+	log.Printf("updateCalled")
 	savedMu.Lock()
-	defer savedMu.Lock()
+	defer savedMu.Unlock()
 
-	if content == documents[0].Content {
-		return
-	}
+	//if content == documents[0].Content {
+	//	log.Printf("isSame")
+	//	return
+	//}
 	documents[0].Content = content
 
+
 	for out := range clients {
+		log.Printf("channelPushInstance")
 
 		select {
 		case out <- content:
+			log.Printf("pushedContent")
 		default:
+			log.Printf("def")
 			delete(clients, out)
 			close(out)
 		}
 
 	}
 
+	log.Printf("terminated")
+
 }
 
 // TODO: goroutine that clears queue when a channel is pushed to
 func clearChannelQueue (ctx context.Context, conn *websocket.Conn, out <- chan string) {
+
+	log.Printf("goRoutine called")
+
 	for content := range out {
 
 		state := State {

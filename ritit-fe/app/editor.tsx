@@ -13,6 +13,7 @@ export function Editor() {
         socketRef.current = ws;
 
         ws.addEventListener("message", (e) => {
+            console.log(JSON.parse(e.data).content)
             setContent(JSON.parse(e.data).content)
         });
       
@@ -25,12 +26,18 @@ export function Editor() {
     useEffect(() => {
         const ws = socketRef.current;
         if (ws?.readyState === WebSocket.OPEN) {
+            console.log("sent")
             ws.send(
                 JSON.stringify({
                     documentId: "1", 
                     content: content, 
                     cursorIndex: 0
                 }));
+            console.log(JSON.stringify({
+                            documentId: "1",
+                            content: content,
+                            cursorIndex: 0
+            }))
         }
     }, [content]);
 

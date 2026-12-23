@@ -25,20 +25,26 @@ export function Editor() {
 
     useEffect(() => {
         const ws = socketRef.current;
+        var timerId
         if (ws?.readyState === WebSocket.OPEN) {
             console.log("sent")
-            ws.send(
-                JSON.stringify({
-                    documentId: "1", 
-                    content: content, 
-                    cursorIndex: 0
-                }));
-            console.log(JSON.stringify({
+            timerId = setTimeout(() => {
+                ws.send(
+                    JSON.stringify({
+                        documentId: "1", 
+                        content: content, 
+                        cursorIndex: 0
+                    }));
+                console.log(JSON.stringify({
                             documentId: "1",
                             content: content,
                             cursorIndex: 0
-            }))
+                }))
+            }, 500);
         }
+
+        return () => clearTimeout(timerId);
+        
     }, [content]);
 
     return (

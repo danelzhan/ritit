@@ -3,13 +3,13 @@ package main
 type Document struct {
     ID     string  `json:"id"`
     Title  string  `json:"title"`
-    User string  `json:"userId"`
+    UUID string  `json:"uuid"`
 	Content string `json:"content"`
 }
 
 type User struct {
-	ID string `json:"id"`
-	Name string `json:"name"`
+	UUID string `json:"uuid"`
+	Name string `dynamodbav:"username" json:"username"`
 	Files []string `json:"files"`
 }
 
@@ -18,3 +18,4 @@ type State struct {
 	Content string `json:"content"`
 	CursorIndex int `json:"cursorIndex"`
 }
+

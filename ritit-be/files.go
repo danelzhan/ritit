@@ -8,12 +8,12 @@ import (
 
 var users = []User {
 	{
-		ID: "1",
+		UUID: "1",
 		Name: "Roy Xu",
 		Files: []string{"1","3"},
 	},
 	{
-		ID: "2",
+		UUID: "2",
 		Name: "Jadon Lao",
 		Files: []string{"2"},
 	},
@@ -23,19 +23,19 @@ var documents = []Document {
 	{
 		ID: "1", 
 		Title: "Homework", 
-		User: "1", 
+		UUID: "1", 
 		Content: "I love league of legends",
 	},
 	{
 		ID: "2", 
 		Title: "Diary", 
-		User: "2", 
+		UUID: "2", 
 		Content: "I love valorant",
 	},
 	{
 		ID: "3", 
 		Title: "Paper", 
-		User: "1", 
+		UUID: "1", 
 		Content: "I'm the freaking goat",
 	},
 }
@@ -47,7 +47,7 @@ func getUserFiles(c *gin.Context) {
 	userFiles := []Document{}
  
 	for _, u := range users {
-		if u.ID == id {
+		if u.UUID == id {
 			user = u
 			break
 		}
@@ -55,7 +55,7 @@ func getUserFiles(c *gin.Context) {
 	
 	
 	for _, f := range documents {
-		if f.User == user.ID {
+		if f.UUID == user.UUID {
 			userFiles = append(userFiles, f)
 		}
 	}

@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  rewrites() {
+    return [
+      { source: "/explorer/:userUuid", destination: "/" },
+      { source: "/editor/:fileUuid", destination: "/" },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

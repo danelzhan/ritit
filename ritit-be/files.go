@@ -1,70 +1,66 @@
 package main
 
 import (
-    "net/http"
+	"net/http"
 
-    "github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin"
 )
 
-var users = []User {
+var users = []User{
 	{
-		UUID: "1",
-		Name: "Roy Xu",
-		Files: []string{"1","3"},
+		UUID:  "1",
+		Name:  "Roy Xu",
+		Files: []string{"1", "3"},
 	},
 	{
-		UUID: "2",
-		Name: "Jadon Lao",
+		UUID:  "2",
+		Name:  "Jadon Lao",
 		Files: []string{"2"},
 	},
 }
 
-var documents = []Document {
+var documents = []Document{
 	{
-		ID: "1", 
-		Title: "Homework", 
-		UUID: "1", 
+		ID:      "1",
+		Title:   "Homework",
+		UUID:    "1",
 		Content: "I love league of legends",
 	},
 	{
-		ID: "2", 
-		Title: "Diary", 
-		UUID: "2", 
+		ID:      "2",
+		Title:   "Diary",
+		UUID:    "2",
 		Content: "I love valorant",
 	},
 	{
-		ID: "3", 
-		Title: "Paper", 
-		UUID: "1", 
+		ID:      "3",
+		Title:   "Paper",
+		UUID:    "1",
 		Content: "I'm the freaking goat",
 	},
 }
 
 func getUserFiles(c *gin.Context) {
-
 	id := c.Param("id")
-	var user User
-	userFiles := []Document{}
- 
-	for _, u := range users {
-		if u.UUID == id {
-			user = u
+	var userID string
+	for _, user := range users {
+		if user.UUID == id {
+			userID = user.UUID
 			break
 		}
 	}
-	
-	
-	for _, f := range documents {
-		if f.UUID == user.UUID {
-			userFiles = append(userFiles, f)
+
+	userFiles := []Document{}
+	for _, doc := range documents {
+		if doc.UUID == userID {
+			userFiles = append(userFiles, doc)
 		}
 	}
 
 	c.IndentedJSON(http.StatusOK, userFiles)
-
 }
 
-func getFileById(c *gin.Context) {
+func getFileByID(c *gin.Context) {
 	id := c.Param("id")
 
 	for _, doc := range documents {

@@ -1,51 +1,44 @@
 package main
 
 import (
-  "log"
-  "encoding/json"
-  "context"
-  "sync"
+	"context"
+	"encoding/json"
+	"log"
+	"sync"
 
-  "github.com/gin-gonic/gin"
-  "github.com/coder/websocket"
+	"github.com/coder/websocket"
+	"github.com/gin-gonic/gin"
 )
 
+var (
+	savedMu sync.Mutex
+	clients = make(map[chan string]struct{})
+)
 
-var savedMu sync.Mutex
-var clients = make(map[chan string]struct{})
-
-func handleWS (c *gin.Context) {
-
-	conn, err := websocket.Accept(
-		c.Writer, 
-		c.Request, 
-		&websocket.AcceptOptions {OriginPatterns: []string{"localhost:3000"},},
-	)
-
+func handleWS(c *gin.Context) {
+	conn, err := websocket.Accept(c.Writer, c.Request, &websocket.AcceptOptions{
+		OriginPatterns: []string{"localhost:3000"},
+	})
 	if err != nil {
 		log.Printf("accept failed: %v", err)
-		return 
+		return
 	}
-
-	// scheudles for when the function returns
 	defer conn.CloseNow()
-	
-	
-	ctx := context.Background()
 
+	ctx := context.Background()
 	out := make(chan string, 16)
+
 	savedMu.Lock()
 	clients[out] = struct{}{}
 	out <- documents[0].Content
 	savedMu.Unlock()
-	
-	log.Printf("before")
-	go clearChannelQueue(ctx, conn, out)
-	log.Printf("after")
+
+	log.Print("before")
+	go writeUpdates(ctx, conn, out)
+	log.Print("after")
 
 	for {
-
-		log.Printf("loop")
+		log.Print("loop")
 		kind, data, err := conn.Read(ctx)
 		if err != nil {
 			log.Printf("read failed: %v", err)
@@ -53,137 +46,94 @@ func handleWS (c *gin.Context) {
 		}
 
 		log.Printf("received: %s", data)
-		outputContent, outputData := resolutionStub(data)
-		
-
-		err = conn.Write(ctx, kind, outputData)
-		if err != nil {
-			log.Printf("write error")
+		content, response := resolutionStub(data)
+		if err := conn.Write(ctx, kind, response); err != nil {
+			log.Print("write error")
 		}
-		log.Printf("outputContent")
-		updateContent(outputContent)
-		log.Printf("backToLoop")
 
+		log.Print("outputContent")
+		updateContent(content)
+		log.Print("backToLoop")
 	}
-
 }
-// TODO
-func getInitialState () []byte{
 
-	state := State{
-		Document: documents[0].ID,
-		Content: documents[0].Content,
-		CursorIndex: 0,
-	}
-
-	data, err := json.Marshal(state)
+func getInitialState() []byte {
+	data, err := marshalUpdate(documents[0].Content)
 	if err != nil {
-		log.Printf("Failed JSON Write")
+		log.Print("Failed JSON Write")
 		return nil
 	}
 
 	return data
-
 }
 
-// TODO
-func resolutionStub (data []byte) (string, []byte) {
-	log.Printf("resolution")
-	var state State	
-	err := json.Unmarshal(data, &state)
-	if err != nil {
-		log.Printf("Failed JSON Parse")
+func resolutionStub(data []byte) (string, []byte) {
+	log.Print("resolution")
+	var state State
+	if err := json.Unmarshal(data, &state); err != nil {
+		log.Print("Failed JSON Parse")
 		return "", nil
 	}
 
-	text := state.Content
-	documentId := state.Document
-
-	for i, d := range documents {
-		if d.ID == documentId {
+	for i, doc := range documents {
+		if doc.ID == state.Document {
 			savedMu.Lock()
-			documents[i].Content = text
+			documents[i].Content = state.Content
 			savedMu.Unlock()
 			break
 		}
 	}
 
-	state = State{
-		Document: documentId,
-		Content: text,
-		CursorIndex: state.CursorIndex,
-	}
-
-	outputData, err:= json.Marshal(state)
+	response, err := json.Marshal(state)
 	if err != nil {
-		log.Printf("Failed JSON Write")
+		log.Print("Failed JSON Write")
 		return "", nil
 	}
 
-	log.Printf("res done")
-	return text, outputData
-
+	log.Print("res done")
+	return state.Content, response
 }
 
-// TODO
 func updateContent(content string) {
-	log.Printf("updateCalled")
+	log.Print("updateCalled")
 	savedMu.Lock()
 	defer savedMu.Unlock()
 
-	//if content == documents[0].Content {
-	//	log.Printf("isSame")
-	//	return
-	//}
 	documents[0].Content = content
-
-
 	for out := range clients {
-		log.Printf("channelPushInstance")
-
+		log.Print("channelPushInstance")
 		select {
 		case out <- content:
-			log.Printf("pushedContent")
+			log.Print("pushedContent")
 		default:
-			log.Printf("def")
+			log.Print("def")
 			delete(clients, out)
 			close(out)
 		}
-
 	}
 
-	log.Printf("terminated")
-
+	log.Print("terminated")
 }
 
-// TODO: goroutine that clears queue when a channel is pushed to
-func clearChannelQueue (ctx context.Context, conn *websocket.Conn, out <- chan string) {
+func marshalUpdate(content string) ([]byte, error) {
+	return json.Marshal(State{
+		Document:    documents[0].ID,
+		Content:     content,
+		CursorIndex: 0,
+	})
+}
 
-	log.Printf("goRoutine called")
-
+func writeUpdates(ctx context.Context, conn *websocket.Conn, out <-chan string) {
+	log.Print("goRoutine called")
 	for content := range out {
-
-		state := State {
-			Document: documents[0].ID,
-			Content: content,
-			CursorIndex: 0,
-		}
-
-		data, dataErr := json.Marshal(state)
-		if dataErr != nil{
-			log.Printf("JSON Write error")
-		}
-
-		err := conn.Write(ctx, websocket.MessageText, data)
+		data, err := marshalUpdate(content)
 		if err != nil {
-			log.Printf("Write error")
+			log.Print("JSON Write error")
+		}
+
+		if err := conn.Write(ctx, websocket.MessageText, data); err != nil {
+			log.Print("Write error")
 			return
 		}
 	}
 }
-
-
-
-
-
-

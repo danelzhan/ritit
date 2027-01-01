@@ -1,8 +1,9 @@
-import { Editor } from "./editor"
+"use client";
 
+import dynamic from "next/dynamic";
+
+const AppRouter = dynamic(() => import("./router"), { ssr: false });
 
 export default function Home() {
-  return (
-      <Editor/>
-  );
+  return <AppRouter />;
 }

@@ -2,55 +2,58 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function Editor() {
+export function Editor({ fileUuid }: { fileUuid: string }) {
+  const socketRef = useRef<WebSocket | null>(null);
+  const [content, setContent] = useState("");
 
-    const socketRef = useRef(null);
-    const [content, setContent] = useState("");
-    const [displayText, setDisplayText] = useState("");
+  useEffect(() => {
+    const socket = new WebSocket("ws://localhost:8080/ws");
+    socketRef.current = socket;
 
-    useEffect(() => {
-        const ws = new WebSocket("ws://localhost:8080/ws");
-        socketRef.current = ws;
+    socket.addEventListener("message", (event) => {
+      const message = JSON.parse(event.data);
+      if (message.documentId !== fileUuid) {
+        return;
+      }
 
-        ws.addEventListener("message", (e) => {
-            console.log(JSON.parse(e.data).content)
-            setContent(JSON.parse(e.data).content)
-        });
-      
-        return () => {
-            ws.close()
-            socketRef.current = null;
-        }
-    }, []);
+      console.log(message.content);
+      setContent(message.content);
+    });
 
-    useEffect(() => {
-        const ws = socketRef.current;
-        var timerId
-        if (ws?.readyState === WebSocket.OPEN) {
-            console.log("sent")
-            timerId = setTimeout(() => {
-                ws.send(
-                    JSON.stringify({
-                        documentId: "1", 
-                        content: content, 
-                        cursorIndex: 0
-                    }));
-                console.log(JSON.stringify({
-                            documentId: "1",
-                            content: content,
-                            cursorIndex: 0
-                }))
-            }, 500);
-        }
+    return () => {
+      socket.close();
+      socketRef.current = null;
+    };
+  }, [fileUuid]);
 
-        return () => clearTimeout(timerId);
-        
-    }, [content]);
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (socket?.readyState !== WebSocket.OPEN) {
+      return;
+    }
 
-    return (
-        <textarea id="content" name="content" rows="50" cols="40"
-        value={content} onChange={(e) => setContent(e.target.value)}/>
-    );
+    console.log("sent");
+    const timerId = setTimeout(() => {
+      const message = JSON.stringify({
+        documentId: fileUuid,
+        content,
+        cursorIndex: 0,
+      });
+      socket.send(message);
+      console.log(message);
+    }, 500);
 
+    return () => clearTimeout(timerId);
+  }, [content, fileUuid]);
+
+  return (
+    <textarea
+      id="content"
+      name="content"
+      rows={50}
+      cols={40}
+      value={content}
+      onChange={(event) => setContent(event.target.value)}
+    />
+  );
 }
-
